@@ -1,0 +1,85 @@
+@model asp_net_mvc_authentication.Models.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h1>Dashboard</h1>
+<p>Welcome, <span id="profile-name">@Model.FirstName @Model.LastName</span>.</p>
+
+@Html.AntiForgeryToken()
+
+<form id="profile-form">
+    <div>
+        <label for="first-name">First name</label>
+        <input id="first-name" name="firstName" value="@Model.FirstName" maxlength="50" required />
+    </div>
+    <div>
+        <label for="last-name">Last name</label>
+        <input id="last-name" name="lastName" value="@Model.LastName" maxlength="50" required />
+    </div>
+    <button type="submit">Update name</button>
+</form>
+
+<p id="counter">Counter: @Model.Counter</p>
+<button id="increment" type="button">Increase</button>
+<button id="decrement" type="button">Decrease</button>
+<p id="status" role="status"></p>
+
+<form asp-controller="Home" asp-action="Logout" method="post">
+    @Html.AntiForgeryToken()
+    <button type="submit">Log out</button>
+</form>
+
+<script>
+    const verificationToken = document.querySelector('input[name="__RequestVerificationToken"]').value;
+    const status = document.getElementById('status');
+
+    async function postJson(url, data) {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': verificationToken
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+            throw new Error(`Request failed (${response.status}).`);
+        }
+
+        return response.json();
+    }
+
+    document.getElementById('profile-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        status.textContent = '';
+
+        try {
+            const profile = await postJson('/api/demo/profile', {
+                firstName: document.getElementById('first-name').value,
+                lastName: document.getElementById('last-name').value
+            });
+            document.getElementById('profile-name').textContent =
+                `${profile.firstName} ${profile.lastName}`;
+            status.textContent = 'Name updated.';
+        } catch (error) {
+            status.textContent = error.message;
+        }
+    });
+
+    async function updateCounter(action) {
+        status.textContent = '';
+
+        try {
+            const result = await postJson(`/api/demo/counter/${action}`, {});
+            document.getElementById('counter').textContent = `Counter: ${result.counter}`;
+        } catch (error) {
+            status.textContent = error.message;
+        }
+    }
+
+    document.getElementById('increment').addEventListener('click', () => updateCounter('increment'));
+    document.getElementById('decrement').addEventListener('click', () => updateCounter('decrement'));
+</script>
